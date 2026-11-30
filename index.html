@@ -7,9 +7,9 @@
   <meta name="description" content="Shihan Ads engineers scroll-stopping video ads, AI creatives, and static ad designs that turn attention into revenue for Meta, TikTok, YouTube, and E-commerce brands." />
   <meta name="theme-color" content="#0B132B" />
 
-  <!-- Favicon (keep favicon.jpg in the same folder as index.html) -->
-  <link rel="icon" type="image/jpeg" href="favicon.jpg" />
-  <link rel="apple-touch-icon" href="favicon.jpg" />
+  <!-- Favicon (logo.png in the same folder as index.html) -->
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -76,7 +76,15 @@
     .marquee-track {
       display: flex;
       width: max-content;
-      gap: 20px;
+      will-change: transform;
+    }
+
+    .marquee-track > * {
+      margin-right: 20px;
+    }
+
+    .marquee-track.is-paused {
+      animation-play-state: paused;
     }
 
     .marquee-ltr {
@@ -173,10 +181,10 @@
       <!-- Brand Logo -->
       <a href="#" class="flex items-center gap-3 group">
         <img
-          src="Shihan Ads New logo.jpg"
+          src="logo.png"
           alt="Shihan Ads Logo"
           class="h-10 w-10 rounded-lg object-cover ring-1 ring-brand-yellow/40 transition group-hover:scale-105"
-          onerror="this.onerror=null; this.src='logo.png';"
+          onerror="this.onerror=null; this.src='logo.jpg';"
         />
         <div class="leading-tight">
           <span class="font-display text-lg font-extrabold tracking-tight text-white">SHIHAN <span class="text-gradient-gold">ADS</span></span>
@@ -304,7 +312,7 @@
         <h3 class="text-sm font-bold tracking-wider text-slate-300 uppercase">Commercial Video Ads &amp; Long-Form Edits (16:9)</h3>
       </div>
       <div class="marquee-wrap">
-        <div class="marquee-track marquee-rtl py-2" id="workTrack"></div>
+        <div class="marquee-track marquee-ltr py-2" id="workTrack"></div>
       </div>
     </section>
 
@@ -628,10 +636,10 @@
     <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-5 text-center sm:flex-row sm:px-8 sm:text-left">
       <div class="flex items-center gap-3">
         <img
-          src="Shihan Ads New logo.jpg"
+          src="logo.png"
           alt="Shihan Ads"
           class="h-9 w-9 rounded-lg object-cover ring-1 ring-brand-yellow/40"
-          onerror="this.onerror=null; this.src='logo.png';"
+          onerror="this.onerror=null; this.src='logo.jpg';"
         />
         <div>
           <div class="font-display text-sm font-extrabold text-white">SHIHAN <span class="text-brand-yellow">ADS</span></div>
@@ -687,7 +695,8 @@
       ['ridd.jpg', 'RIDD'],
       ['solve-pest-pros.jpg', 'Solve Pest Pros'],
       ['spartan.png', 'Spartan'],
-      ['triptales-today.png', 'TripTales Today']
+      ['triptales-today.png', 'TripTales Today'],
+      ['SpiritHero_Logo_R4-removebg-preview.png', 'Spirit Hero']
     ];
 
     function extractYouTubeId(url) {
@@ -722,6 +731,8 @@
       const playVideo = () => {
         if (box.dataset.playing) return;
         box.dataset.playing = 'true';
+        const track = box.closest('.marquee-track');
+        if (track) track.classList.add('is-paused');
         box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Shihan Ads Portfolio Video"></iframe>`;
       };
 
@@ -744,7 +755,7 @@
       img.src = 'Brands/' + b[0];
       img.alt = b[1];
       img.loading = 'lazy';
-      img.className = 'max-h-11 w-auto object-contain';
+      img.className = 'max-h-11 max-w-full w-auto object-contain';
       img.onerror = function () {
         div.className = 'flex h-16 w-44 flex-none items-center justify-center rounded-xl border border-white/10 bg-navy-800/80 px-4 text-center text-xs font-bold text-slate-200';
         div.textContent = b[1];
@@ -753,16 +764,46 @@
       return div;
     }
 
+    /* Fill each row so it always covers wide screens, then loop it seamlessly */
     function populateMarquee(containerId, items, builder) {
       const track = document.getElementById(containerId);
-      for (let i = 0; i < 2; i++) {
+      const repeat = Math.max(1, Math.ceil(10 / items.length));
+      for (let i = 0; i < 2 * repeat; i++) {
         items.forEach((item) => track.appendChild(builder(item)));
       }
+    }
+
+    /* Slow, even speed (pixels per second) for every row */
+    const MARQUEE_SPEED = { shortsTrack: 35, workTrack: 35, brandsTrack: 40 };
+    function setMarqueeSpeeds() {
+      Object.keys(MARQUEE_SPEED).forEach((id) => {
+        const track = document.getElementById(id);
+        const half = track.scrollWidth / 2;
+        if (!(half > 0)) return;
+        const anim = track.getAnimations ? track.getAnimations()[0] : null;
+        if (anim) {
+          /* Change speed smoothly without jumping position */
+          const base = parseFloat(getComputedStyle(track).animationDuration) || 50;
+          const rate = (base * MARQUEE_SPEED[id]) / half;
+          if (anim.updatePlaybackRate) anim.updatePlaybackRate(rate); else anim.playbackRate = rate;
+        } else {
+          track.style.animationDuration = (half / MARQUEE_SPEED[id]).toFixed(1) + 's';
+        }
+      });
     }
 
     populateMarquee('shortsTrack', SHORTS, createVideoCard);
     populateMarquee('workTrack', WORK, createVideoCard);
     populateMarquee('brandsTrack', BRANDS, createBrandItem);
+    /* Re-measure after Tailwind styles and images are ready */
+    requestAnimationFrame(setMarqueeSpeeds);
+    setTimeout(setMarqueeSpeeds, 600);
+    window.addEventListener('load', setMarqueeSpeeds);
+    let marqueeResizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(marqueeResizeTimer);
+      marqueeResizeTimer = setTimeout(setMarqueeSpeeds, 200);
+    });
 
     /* Mobile Menu Toggle */
     const mobileMenuBtn = document.getElementById('mobileMenuBtn');
@@ -814,4 +855,20 @@
       d.append('subject', 'New Enquiry from Shihanads.com');
       formMsg.textContent = 'Sending your brief...';
 
-      fetch('
+      fetch('https://api.web3forms.com/submit', { method: 'POST', body: d })
+        .then((r) => r.json())
+        .then((j) => {
+          if (j.success) {
+            formMsg.textContent = 'Thank you! I will reply within 24 hours.';
+            contactForm.reset();
+          } else {
+            formMsg.textContent = 'Could not send. Please use WhatsApp instead.';
+          }
+        })
+        .catch(() => {
+          formMsg.textContent = 'Could not send. Please use WhatsApp instead.';
+        });
+    });
+  </script>
+</body>
+</html>
